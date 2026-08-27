@@ -3,7 +3,8 @@ import json
 
 
 class FactChecker(gl.contract.Contract):
-
+def _init_(self):
+        pass
     @gl.public.write
     def verify_claim(self, claim: str) -> str:
 
