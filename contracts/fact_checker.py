@@ -1,17 +1,19 @@
 import genlayer as gl
+import json
 
 
 class FactChecker(gl.contract.Contract):
 
     @gl.public.write
     def verify_claim(self, claim: str) -> str:
+
         search_url = (
             "https://www.google.com/search?q="
             + claim.replace(" ", "+")
         )
 
         def check_claim():
-            source = gl.nondet.web.render(
+            web_data = gl.nondet.web.render(
                 search_url,
                 mode="text"
             )
@@ -22,31 +24,34 @@ You are a careful fact checker.
 Claim:
 {claim}
 
-Information found on the web:
-{source[:12000]}
+Web information:
+{web_data[:10000]}
 
-Evaluate the claim using the available information.
+Decide whether the claim is:
+TRUE, FALSE, or UNCERTAIN.
 
-Return ONLY one of these three labels:
-TRUE
-FALSE
-UNCERTAIN
+Return JSON only:
+{{
+  "label": "TRUE",
+  "explanation": "Short explanation based on the available information."
+}}
 
-Then provide a short explanation.
-
-Format exactly:
-LABEL | EXPLANATION
+The label must be exactly TRUE, FALSE, or UNCERTAIN.
 """
 
-            return gl.nondet.exec_prompt(prompt)
+            result = gl.nondet.exec_prompt(
+                prompt,
+                response_format="json"
+            )
+
+            return json.dumps(result, sort_keys=True)
 
         result = gl.eq_principle.prompt_comparative(
             check_claim,
-            "The final verification label must be consistent."
+            principle="The label must be exactly the same and the explanation must have the same meaning."
         )
 
         return result
-
 
     @gl.public.view
     def project_info(self) -> str:
